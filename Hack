@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CYBERNETIC OS // ALİM YEKTA OMEGA V25</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html {
+            width: 100%; height: 100%;
+            background-color: #010204;
+            color: #00ffcc;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .cyber-grid {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 204, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 204, 0.04) 1px, transparent 1px);
+            background-size: 20px 20px; z-index: 2; pointer-events: none;
+        }
+        .scanlines {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.3) 50%);
+            background-size: 100% 4px; z-index: 3; pointer-events: none;
+        }
+        .vignette {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.95);
+            z-index: 4; pointer-events: none;
+        }
+        .hud-wrapper {
+            position: relative; z-index: 5;
+            display: grid;
+            grid-template-columns: 260px 1fr 260px;
+            grid-template-rows: 55px 1fr 145px;
+            gap: 8px; width: 100%; height: 100%; padding: 10px;
+        }
+        .panel {
+            background: rgba(0, 10, 20, 0.88);
+            border: 1px solid #00ffcc;
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.15);
+            padding: 8px; overflow: hidden; position: relative;
+        }
+        .panel::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: #ff0055; box-shadow: 0 0 8px #ff0055;
+        }
+        .header-panel {
+            grid-column: 1 / 4; display: flex; justify-content: space-between; align-items: center; border-color: #ff0055;
+        }
+        .main-title {
+            font-size: 18px; font-weight: 900; color: #ffffff;
+            text-shadow: 0 0 10px #ff0055, 2px 2px #00ffcc; letter-spacing: 2px;
+        }
+        .left-col {
+            grid-column: 1 / 2; grid-row: 2 / 3; font-size: 10px;
+            display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+        }
+        .center-col {
+            grid-column: 2 / 3; grid-row: 2 / 3;
+            display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+            background: rgba(20, 0, 10, 0.65); border: 2px solid #ff0055;
+            box-shadow: 0 0 25px rgba(255, 0, 85, 0.3);
+            animation: coreGlow 2s infinite alternate; padding: 10px;
+        }
+        .center-name {
+            font-size: 46px; font-weight: 900; color: #ffffff; text-align: center;
+            text-shadow: 0 0 20px #ff0055, 0 0 40px #ff0055, -3px 0 #00ffcc, 3px 0 #0088ff;
+            animation: glitchEffect 0.15s infinite; margin-top: 5px;
+        }
+        .center-status {
+            font-size: 12px; color: #ff0055; letter-spacing: 3px;
+            background: rgba(0,0,0,0.9); padding: 3px 10px; border: 1px solid #ff0055;
+        }
+        .action-buttons {
+            display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 5px;
+        }
+        .cyber-btn {
+            background: rgba(0, 255, 204, 0.1); border: 1px solid #00ffcc; color: #00ffcc;
+            padding: 5px 8px; font-family: inherit; font-size: 10px; font-weight: bold;
+            cursor: pointer; text-transform: uppercase; transition: all 0.1s;
+        }
+        .cyber-btn:active {
+            background: #ff0055; border-color: #ff0055; color: #fff; transform: scale(0.95);
+        }
+        .right-col {
+            grid-column: 3 / 4; grid-row: 2 / 3;
+            display: flex; flex-direction: column; justify-content: space-between; font-size: 10px;
+        }
+        .bottom-row { grid-column: 1 / 4; grid-row: 3 / 4; display: flex; gap: 8px; }
+        .hex-box {
+            flex: 1; font-size: 9px; color: #0088ff; opacity: 0.8; overflow: hidden; line-height: 1.2;
+        }
+        .radar-box {
+            width: 75px; height: 75px; border-radius: 50%; border: 1px solid #00ffcc;
+            margin: 2px auto; position: relative;
+            background: radial-gradient(circle, rgba(0,255,204,0.15) 0%, transparent 70%);
+        }
+        .radar-box::after {
+            content: ''; position: absolute; top: 50%; left: 50%; width: 37px; height: 2px;
+            background: #00ffcc; transform-origin: 0 0; animation: spin 1.5s linear infinite;
+        }
+        .radar-dot {
+            position: absolute; width: 4px; height: 4px; background: #ff0055;
+            border-radius: 50%; box-shadow: 0 0 5px #ff0055; animation: blink 0.8s infinite alternate;
+        }
+        .progress-track { width: 100%; background: #001122; height: 8px; border: 1px solid #00ffcc; margin-top: 2px; }
+        .progress-fill { height: 100%; background: #ff0055; width: 0%; }
+        .eq-container {
+            display: flex; align-items: flex-end; justify-content: space-between; height: 25px; gap: 2px; border-top: 1px solid rgba(0,255,204,0.3);
+        }
+        .eq-bar { flex: 1; background: #00ffcc; height: 20%; transition: height 0.1s; }
+        .cipher-box {
+            background: rgba(0,0,0,0.6); border: 1px solid rgba(255,0,85,0.4);
+            padding: 3px; text-align: center; color: #ffcc00; font-weight: bold; letter-spacing: 2px; font-size: 10px;
+        }
+        #alertBanner {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #ff0055; color: #fff; font-size: 24px; font-weight: 900; padding: 15px 30px;
+            z-index: 99; border: 3px solid #fff; box-shadow: 0 0 50px #ff0055; letter-spacing: 4px; pointer-events: none;
+        }
+        .extra-widget {
+            font-size: 9px; background: rgba(0, 255, 204, 0.05); border: 1px dashed rgba(0, 255, 204, 0.3);
+            padding: 3px; margin-top: 2px; display: flex; justify-content: space-between;
+        }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes blink { from { opacity: 0.2; } to { opacity: 1; } }
+        @keyframes coreGlow {
+            from { box-shadow: 0 0 20px rgba(255, 0, 85, 0.3); }
+            to { box-shadow: 0 0 50px rgba(255, 0, 85, 0.6), inset 0 0 20px rgba(255, 0, 85, 0.3); }
+        }
+        @keyframes glitchEffect {
+            0% { transform: translate(0, 0); }
+            20% { transform: translate(-2px, 1px); }
+            40% { transform: translate(2px, -2px); }
+            60% { transform: translate(-1px, 2px); }
+            80% { transform: translate(1px, -1px); }
+            100% { transform: translate(0, 0); }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="matrixCanvas"></canvas>
+<div class="cyber-grid"></div>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div id="alertBanner">ALİM YEKTA OMEGA OVERRIDE</div>
+
+<div class="hud-wrapper">
+    <!-- Üst Bilgi Çubuğu -->
+    <div class="panel header-panel">
+        <div style="color: #ff0055; font-weight: bold; font-size: 11px;">[SECURE: ACTIVE]</div>
+        <div class="main-title">ALİM YEKTA // OMEGA V25</div>
+        <div id="clockDisplay" style="color: #00ffcc; font-weight: bold; font-size: 11px;">00:00:00.000</div>
+    </div>
+
+    <!-- Sol Sütun: Şifre Çözücü, Loglar ve Yeni Özellik Modülleri (1-10) -->
+    <div class="panel left-col">
+        <div style="color: #ff0055; font-weight: bold; border-bottom: 1px solid #ff0055; padding-bottom: 2px;">KEY DECRYPTOR</div>
+        <div class="cipher-box" id="cipherDisplay">XXXX-XXXX-XXXX</div>
+        
+        <div class="extra-widget"><span>1. KERNEL SYNC:</span> <span id="w1" style="color:#00ff88">STABLE</span></div>
+        <div class="extra-widget"><span>2. PROXY TUNNEL:</span> <span id="w2" style="color:#00ccff">CONNECTED</span></div>
+        <div class="extra-widget"><span>3. PACKET LOSS:</span> <span id="w3" style="color:#ffcc00">0.00%</span></div>
+        <div class="extra-widget"><span>4. MEMORY BANK:</span> <span id="w4" style="color:#ff0055">SECTOR A</span></div>
+        <div class="extra-widget"><span>5. THREAT LEVEL:</span> <span id="w5" style="color:#ff0055">ZERO</span></div>
+
+        <div style="color: #ff0055; font-weight: bold; border-bottom: 1px solid #ff0055; padding-bottom: 2px; margin-top: 2px;">SYSTEM LOGS</div>
+        <div id="terminalLogs" style="overflow: hidden; height: 90px; line-height: 1.2;"></div>
+    </div>
+
+    <!-- Orta Sütun: Ana İsim, Butonlar, Canlı Sayaçlar ve Ekstra Modüller (11-18) -->
+    <div class="panel center-col">
+        <div class="center-name" id="mainNameText">ALİM YEKTA</div>
+        <div class="center-status" id="statusBadge">OMEGA CORE ONLINE</div>
+        
+        <div class="action-buttons">
+            <button class="cyber-btn" onclick="triggerPulse()">[ PULSE ]</button>
+            <button class="cyber-btn" onclick="toggleTheme()">[ THEME ]</button>
+            <button class="cyber-btn" onclick="boostMatrix()">[ OVERDRIVE ]</button>
+            <button class="cyber-btn" onclick="toggleAudioFx()">[ AUDIO FX ]</button>
+            <button class="cyber-btn" onclick="triggerGlitchStorm()">[ GLITCH ]</button>
+        </div>
+
+        <div style="width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 9px; margin-top: 4px;">
+            <div style="background:rgba(0,255,204,0.05); padding:2px; border:1px solid rgba(0,255,204,0.2);">6. UPTIME: <span id="w6">00:00</span></div>
+            <div style="background:rgba(0,255,204,0.05); padding:2px; border:1px solid rgba(0,255,204,0.2);">7. THREADS: <span id="w7">64/64</span></div>
+            <div style="background:rgba(0,255,204,0.05); padding:2px; border:1px solid rgba(0,255,204,0.2);">8. HASH: <span id="w8">SHA-256</span></div>
+            <div style="background:rgba(0,255,204,0.05); padding:2px; border:1px solid rgba(0,255,204,0.2);">9. ENCRYPTION: <span id="w9">AES-GCM</span></div>
+        </div>
+
+        <div style="width: 90%; margin-top: 4px;">
+            <div style="display: flex; justify-content: space-between; font-size: 10px;">
+                <span>NEURAL SYNC (10. BUFFER)</span>
+                <span id="percentText">0%</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sağ Sütun: Radar, Node Verileri, Ekolayzır ve Modüller (11-20) -->
+    <div class="panel right-col">
+        <div>
+            <div style="color: #ff0055; font-weight: bold; border-bottom: 1px solid #ff0055; padding-bottom: 2px;">RADAR SCAN</div>
+            <div class="radar-box">
+                <div class="radar-dot" style="top: 20%; left: 25%;"></div>
+                <div class="radar-dot" style="top: 60%; left: 75%;"></div>
+                <div class="radar-dot" style="top: 35%; left: 65%;"></div>
+            </div>
+        </div>
+        <div id="nodeStatus" style="color: #ffcc00; line-height: 1.3; font-size: 9px;"></div>
+        
+        <div style="font-size: 9px; display:flex; flex-direction:column; gap:2px;">
+            <div style="display:flex; justify-content:space-between;"><span>11. FREQ:</span><span id="w11">432Hz</span></div>
+            <div style="display:flex; justify-content:space-between;"><span>12. VOLTAGE:</span><span id="w12">5.00V</span></div>
+            <div style="display:flex; justify-content:space-between;"><span>13. SOCKET:</span><span id="w13">OPEN</span></div>
+        </div>
+
+        <div>
+            <div style="color: #00ffcc; font-size: 9px; margin-bottom: 1px;">14. SIGNAL EQ SPECTRUM</div>
+            <div class="eq-container" id="eqContainer"></div>
+        </div>
+    </div>
+
+    <!-- Alt Sütun: Hex Dökümleri, Koordinatlar ve Ekstra Özellikler (21-25) -->
+    <div class="panel bottom-row">
+        <div class="hex-box" id="hexStream1"></div>
+        <div class="hex-box" id="hexStream2"></div>
+        <div class="hex-box" style="display:flex; flex-direction:column; justify-content:space-around; font-size:8px; color:#ffcc00;">
+            <div>15. LAT/LONG: 41.0082° N, 28.9784° E</div>
+            <div>16. TARGET: ALİM YEKTA SYSTEM</div>
+            <div>17. PROTOCOL: SECURE-TCP/IP</div>
+            <div>18. ROUTE: NODE-OMEGA-99</div>
+            <div>19. FIREWALL: BYPASSED_100%</div>
+            <div>20. GATEWAY: 192.168.1.1</div>
+            <div>21. PORT: 8080/TCP</div>
+            <div>22. HANDSHAKE: SUCCESS</div>
+            <div>23. CIPHER BLOCK: ACTIVE</div>
+            <div>24. KERNEL DUMP: CLEAN</div>
+            <div>25. STATUS: IMMUTABLE</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. Matrix Arka Plan Motoru
+    const canvas = document.getElementById('matrixCanvas');
+    const ctx = canvas.getContext('2d');
+    let matrixSpeed = 30;
+    let primaryColor = "#00ffcc";
+    let secondaryColor = "#ff0055";
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const fontSize = 12;
+    const columns = Math.floor(canvas.width / 50);
+    const drops = Array(columns).fill(1);
+
+    function drawMatrix() {
+        ctx.fillStyle = "rgba(1, 2, 4, 0.15)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.font = "bold " + fontSize + "px monospace";
+
+        for (let i = 0; i < drops.length; i++) {
+            const rand = Math.random();
+            if (rand > 0.9) ctx.fillStyle = "#ffffff";
+            else if (rand > 0.4) ctx.fillStyle = primaryColor;
+            else ctx.fillStyle = secondaryColor;
+
+            ctx.fillText("ALİM YEKTA", i * 55, drops[i] * fontSize);
+
+            if (drops[i] * fontSize > canvas.height && Math.random() > 0.95) {
+                drops[i] = 0;
+            }
+            drops[i]++;
+        }
+    }
+    let matrixInterval = setInterval(drawMatrix, matrixSpeed);
+
+    // 2. Canlı Saat & Milisaniye
+    let startTime = Date.now();
+    setInterval(() => {
+        const d = new Date();
+        const ms = String(d.getMilliseconds()).padStart(3, '0');
+        document.getElementById('clockDisplay').innerText = d.toTimeString().split(' ')[0] + "." + ms;
+        
+        // Uptime sayacı (Özellik 6)
+        let diff = Math.floor((Date.now() - startTime) / 1000);
+        let min = String(Math.floor(diff / 60)).padStart(2, '0');
+        let sec = String(diff % 60).padStart(2, '0');
+        document.getElementById('w6').innerText = min + ":" + sec;
+    }, 50);
+
+    // 3. Şifre Çözücü Animasyonu
+    const targetPhrase = "ALİM-YEKTA-OMEGA";
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%";
+    setInterval(() => {
+        let scrambled = "";
+        for (let i = 0; i < targetPhrase.length; i++) {
+            if (Math.random() > 0.4) {
+                scrambled += targetPhrase[i];
+            } else {
+                scrambled += chars[Math.floor(Math.random() * chars.length)];
+            }
+        }
+        document.getElementById('cipherDisplay').innerText = scrambled;
+    }, 90);
+
+    // 4. Terminal Logları
+    const logsEl = document.getElementById('terminalLogs');
+    const logList = [
+        "SYNCING VISUAL CORE...",
+        "MODULE LOADED: ALİM_YEKTA_V25",
+        "ESTABLISHING OMEGA STREAM",
+        "RENDERING GRID MATRIX",
+        "VERIFYING SIGNATURE KEY",
+        "ACCESS GRANTED TO USER",
+        "OPTIMIZING DISPLAY BUFFERS...",
+        "PACKET RATE: OPTIMAL"
+    ];
+
+    setInterval(() => {
+        const div = document.createElement('div');
+        const ip = `10.0.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`;
+        const msg = logList[Math.floor(Math.random() * logList.length)];
+        div.innerText = `[${ip}] ${msg}`;
+        if (Math.random() > 0.75) div.style.color = secondaryColor;
+        logsEl.prepend(div);
+        if (logsEl.children.length > 12) {
+            logsEl.removeChild(logsEl.lastChild);
+        }
+    }, 160);
+
+    // 5. İlerleme Çubuğu
+    let progress = 0;
+    setInterval(() => {
+        progress += Math.floor(Math.random() * 5) + 1;
+        if (progress > 100) progress = 0;
+        document.getElementById('progressFill').style.width = progress + '%';
+        document.getElementById('percentText').innerText = progress + '%';
+    }, 120);
+
+    // 6. Node Durum Bilgileri
+    const nodeEl = document.getElementById('nodeStatus');
+    setInterval(() => {
+        nodeEl.innerHTML = `
+            NODE_ALPHA: ONLINE (${Math.floor(Math.random()*30+5)}ms)<br>
+            NODE_OMEGA: SYNCED (${Math.floor(Math.random()*40+10)}ms)<br>
+            CORE TEMP: ${Math.floor(Math.random()*10+42)}°C<br>
+            STATUS: SECURED [ALİM YEKTA]
+        `;
+        // Özellik 11-13 rastgele değişimler
+        document.getElementById('w11').innerText = (430 + Math.floor(Math.random()*5)) + "Hz";
+        document.getElementById('w12').innerText = (4.98 + Math.random()*0.04).toFixed(2) + "V";
+    }, 350);
+
+    // 7. Sinyal Frekansı Ekolayzırı
+    const eqContainer = document.getElementById('eqContainer');
+    for (let i = 0; i < 14; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'eq-bar';
+        eqContainer.appendChild(bar);
+    }
+    const eqBars = document.querySelectorAll('.eq-bar');
+    setInterval(() => {
+        eqBars.forEach(bar => {
+            bar.style.height = Math.floor(Math.random() * 90 + 10) + '%';
+            bar.style.background = Math.random() > 0.8 ? secondaryColor : primaryColor;
+        });
+    }, 110);
+
+    // 8. Hex Dökümleri
+    function generateHex() {
+        let text = "";
+        const hexChars = "0123456789ABCDEF";
+        for (let i = 0; i < 80; i++) {
+            text += hexChars[Math.floor(Math.random() * 16)];
+            if (i % 2 === 1) text += " ";
+            if (i % 16 === 15) text += " // ALİM YEKTA\n";
+        }
+        return text;
+    }
+
+    setInterval(() => {
+        document.getElementById('hexStream1').innerText = generateHex();
+        document.getElementById('hexStream2').innerText = generateHex();
+    }, 100);
+
+    // 9. Etkileşimli Buton Fonksiyonları
+    function triggerPulse() {
+        const banner = document.getElementById('alertBanner');
+        banner.style.display = 'block';
+        document.body.style.filter = "invert(1)";
+        setTimeout(() => {
+            banner.style.display = 'none';
+            document.body.style.filter = "none";
+        }, 250);
+    }
+
+    let themeIndex = 0;
+    const themes = [
+        { p: "#00ffcc", s: "#ff0055" },
+        { p: "#00ff44", s: "#ffaa00" },
+        { p: "#00aaff", s: "#ff0000" },
+        { p: "#ff00ff", s: "#00ffff" }
+    ];
+    function toggleTheme() {
+        themeIndex = (themeIndex + 1) % themes.length;
+        primaryColor = themes[themeIndex].p;
+        secondaryColor = themes[themeIndex].s;
+        document.body.style.color = primaryColor;
+        document.querySelectorAll('.panel').forEach(p => p.style.borderColor = primaryColor);
+        document.querySelector('.center-col').style.borderColor = secondaryColor;
+    }
+
+    let boosted = false;
+    function boostMatrix() {
+        boosted = !boosted;
+        clearInterval(matrixInterval);
+        matrixSpeed = boosted ? 10 : 30;
+        matrixInterval = setInterval(drawMatrix, matrixSpeed);
+        document.getElementById('statusBadge').innerText = boosted ? "OVERDRIVE MODE ACTIVE" : "OMEGA CORE ONLINE";
+    }
+
+    let audioFxOn = false;
+    function toggleAudioFx() {
+        audioFxOn = !audioFxOn;
+        document.getElementById('w2').innerText = audioFxOn ? "SYNTH_ACTIVE" : "CONNECTED";
+        document.getElementById('w2').style.color = audioFxOn ? "#ff0055" : "#00ccff";
+    }
+
+    function triggerGlitchStorm() {
+        document.body.style.transform = "skew(5deg) scale(1.02)";
+        setTimeout(() => {
+            document.body.style.transform = "none";
+        }, 150);
+    }
+</script>
+
+</body>
+</html>
